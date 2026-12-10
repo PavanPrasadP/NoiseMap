@@ -12,9 +12,14 @@ const alertsRoute = require("./server/routes/alerts");
 const path = require("path");
 
 const app = express();
-const port = Number.parseInt(process.env.PORT || "3000", 10);
+const port = Number(process.env.PORT || 3000);
+const frontendOrigin = process.env.FRONTEND_ORIGIN || "http://localhost:3000";
 
-app.use(cors());
+app.use(cors({
+  origin: (origin, callback) => {
+    callback(null, origin === frontendOrigin ? origin : false);
+  }
+}));
 app.use(express.json());
 
 app.use("/api", healthRoute);
@@ -54,8 +59,8 @@ app.use((error, req, res, next) => {
 });
 
 if (require.main === module) {
-  app.listen(port, () => {
-    console.log(`NoiseMap API listening on http://localhost:${port}`);
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`NoiseMap API listening on 0.0.0.0:${port}`);
   });
 }
 

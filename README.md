@@ -51,6 +51,22 @@ Configure the backend's public base URL as a **repository variable** named `NOIS
 
 The build writes this value into `dist/js/config.js`. If the variable is unset, the frontend checks the site's `/api` endpoint; the pages show an API-unavailable message when no backend responds. For local Express development, the default remains same-origin `/api`. Do not add a trailing `/api` to the variable; it should be the backend origin/base URL.
 
+### Deploy the backend to Render
+
+Create a **Web Service** for this repository on Render using the Node runtime:
+
+- **Build command:** `npm ci`
+- **Start command:** `npm start`
+- **Required environment variable:** `FRONTEND_ORIGIN=https://pavanprasadp.github.io`
+- **Optional environment variable:** `RECLAIM_TIMEOUT_MS=25000` (milliseconds; defaults to 25000)
+- Render supplies `PORT` automatically; locally, the server defaults to port `3000`.
+
+The server binds to `0.0.0.0` and uses Render's `PORT`. `FRONTEND_ORIGIN` must be the frontend origin only (no `/NoiseMap/` path and no trailing slash). For local development the fallback is `http://localhost:3000`; `.env.example` documents these non-secret settings. Keep `.env` out of Git and do not put credentials in frontend settings.
+
+After the Render service is live, set the Actions repository variable `NOISEMAP_API_BASE_URL` to the service's HTTPS origin (for example, `https://your-service.onrender.com`) and redeploy the Pages site so its generated frontend config points to that backend.
+
+The existing backend does not use SQLite or another database: it fetches real readings from Reclaim Chennai and does not persist them locally. There is therefore no application database to migrate or persist on Render. If a database is added later, Render's local filesystem is ephemeral; use a persistent disk for supported file-based storage or a managed external database, and configure backups before relying on persisted data.
+
 ## Troubleshooting
 
 - **Pages deployment does not start:** confirm the branch is `main` or run the workflow manually in **Actions**.
