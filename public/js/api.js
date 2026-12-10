@@ -1,21 +1,39 @@
 window.NoiseApi = (() => {
+  const apiBaseUrl = (window.NoiseMapConfig?.apiBaseUrl || "").replace(/\/+$/, "");
+  const siteBasePath = new URL(document.baseURI).pathname.replace(/\/?$/, "/");
+
+  const apiUrl = (path) => apiBaseUrl
+    ? `${apiBaseUrl}${path}`
+    : `${siteBasePath}${path.replace(/^\/+/, "")}`;
+
   const request = async (path, options = {}) => {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), options.timeout || 20000);
 
     try {
-      const response = await fetch(path, {
+      const response = await fetch(apiUrl(path), {
         ...options,
         headers: { "Content-Type": "application/json", ...(options.headers || {}) },
         signal: controller.signal
       });
-      const payload = await response.json();
+      let payload;
+      try {
+        payload = await response.json();
+      } catch (error) {
+        if (!response.ok) {
+          throw new Error("The NoiseMap backend is unavailable. Configure NOISEMAP_API_BASE_URL to point to the deployed API.");
+        }
+        throw error;
+      }
       if (!response.ok) {
         throw new Error(payload.error?.message || `Request failed with status ${response.status}`);
       }
       return payload;
     } catch (error) {
       if (error.name === "AbortError") throw new Error("The request timed out.");
+      if (error instanceof TypeError) {
+        throw new Error(`Unable to connect to the NoiseMap API at ${apiBaseUrl || `${siteBasePath}api`}. Check backend availability and CORS configuration.`);
+      }
       throw error;
     } finally {
       clearTimeout(timeout);

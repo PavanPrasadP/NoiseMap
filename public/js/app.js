@@ -91,7 +91,7 @@
         <div class="bottom-grid">
           <section class="card panel"><div class="panel-header"><div><h2>Recent Monitoring Activity</h2><p>Latest station measurements</p></div></div>${activityTable(data.recent_activity)}</section>
           <section class="card panel"><div class="panel-header"><div><h2>Quick Actions</h2></div></div>
-            <div class="quick-actions"><a class="quick-action" href="/map"><span>⌖</span>Explore Live Map</a><a class="quick-action" href="/analytics"><span>⌁</span>View Analytics</a><a class="quick-action" href="/stations"><span>◉</span>View Stations</a><a class="quick-action" href="/alerts"><span>♢</span>View Alerts</a></div>
+            <div class="quick-actions"><a class="quick-action" href="map/"><span>⌖</span>Explore Live Map</a><a class="quick-action" href="analytics/"><span>⌁</span>View Analytics</a><a class="quick-action" href="stations/"><span>◉</span>View Stations</a><a class="quick-action" href="alerts/"><span>♢</span>View Alerts</a></div>
           </section>
         </div>`;
 
@@ -374,7 +374,9 @@
   function route() {
     destroyCharts();
     if (map) { map.remove(); map=null; }
-    const path=window.location.pathname.endsWith("/")&&window.location.pathname!=="/"?window.location.pathname.slice(0,-1):window.location.pathname;
+    const basePath = new URL(document.baseURI).pathname.replace(/\/+$/, "");
+    let path = window.location.pathname.slice(basePath.length) || "/";
+    if (path.endsWith("/") && path !== "/") path = path.slice(0, -1);
     const config=pages[path]||pages["/"];
     state.page=config[0];
     document.getElementById("pageTitle").textContent=config[1];
@@ -391,13 +393,13 @@
   }
 
   document.querySelectorAll(".nav-menu a").forEach((link)=>link.addEventListener("click",(event)=>{
-    event.preventDefault();history.pushState({}, "", link.getAttribute("href"));route();closeMenu();
+    event.preventDefault();history.pushState({}, "", link.href);route();closeMenu();
   }));
   window.addEventListener("popstate",route);
   document.getElementById("menuButton").addEventListener("click",()=>{document.getElementById("sidebar").classList.toggle("open");document.getElementById("sidebarOverlay").classList.toggle("open");});
   document.getElementById("sidebarOverlay").addEventListener("click",closeMenu);
   document.getElementById("refreshButton").addEventListener("click",()=>{checkHealth();route();showToast("Data refreshed");});
-  document.getElementById("notificationButton").addEventListener("click",()=>{history.pushState({}, "", "/alerts");route();});
+  document.getElementById("notificationButton").addEventListener("click",()=>{history.pushState({}, "", new URL("alerts/", document.baseURI));route();});
   function closeMenu(){document.getElementById("sidebar").classList.remove("open");document.getElementById("sidebarOverlay").classList.remove("open");}
 
   checkHealth();
